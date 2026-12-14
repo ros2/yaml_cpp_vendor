@@ -1,0 +1,25 @@
+diff --git a/yaml-cpp-config.cmake.in b/yaml-cpp-config.cmake.in
+index 7b41e3f..d03ec12 100644
+--- a/yaml-cpp-config.cmake.in
++++ b/yaml-cpp-config.cmake.in
+@@ -10,5 +10,19 @@ set(YAML_CPP_INCLUDE_DIR "@CONFIG_INCLUDE_DIRS@")
+ # Our library dependencies (contains definitions for IMPORTED targets)
+ include("${YAML_CPP_CMAKE_DIR}/yaml-cpp-targets.cmake")
+ 
++# EXPORT_TARGETS is never defined by this version's CMakeLists, so "@EXPORT_TARGETS@"
++# expands to an empty string and every consumer that links ${YAML_CPP_LIBRARIES} links
++# nothing at all. The target the export set installs is the unnamespaced `yaml-cpp`
++# (install(EXPORT yaml-cpp-targets) carries no NAMESPACE here), while 0.8.0 and the
++# consumers written against it link yaml-cpp::yaml-cpp. Provide that spelling as well and
++# point the variable at it, so the same CMake code builds against either version. Guarded:
++# a config file may be included more than once in one CMake run.
++if(NOT TARGET yaml-cpp::yaml-cpp)
++  add_library(yaml-cpp::yaml-cpp INTERFACE IMPORTED)
++  set_target_properties(yaml-cpp::yaml-cpp PROPERTIES
++    INTERFACE_LINK_LIBRARIES yaml-cpp
++  )
++endif()
++
+ # These are IMPORTED targets created by yaml-cpp-targets.cmake
+-set(YAML_CPP_LIBRARIES "@EXPORT_TARGETS@")
++set(YAML_CPP_LIBRARIES yaml-cpp::yaml-cpp)
